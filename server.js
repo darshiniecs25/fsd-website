@@ -448,6 +448,12 @@ app.get('/api/certificates/:id/file', auth(), wrap(async (req, res) => {
   res.set('Content-Disposition', `attachment; filename="${rows[0].file_name.replace(/"/g, '')}"`);
   res.send(rows[0].file_data);
 }));
+app.get('/api/test-mail', async (req, res) => {
+  try {
+    await sendBrevoMail({ toEmail: 'ospiderman396@gmail.com', toName: 'Test', subject: 'Test', text: 'It works!' });
+    res.send('SUCCESS');
+  } catch (e) { res.status(500).send('ERROR: ' + e.message); }
+});
 
 if (require.main === module) {
   app.listen(process.env.PORT || 3000, () => console.log('Running on port ' + (process.env.PORT || 3000)));
