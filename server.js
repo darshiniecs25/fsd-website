@@ -18,6 +18,9 @@ const pool = mysql.createPool({
     waitForConnections: true,
     connectionLimit: 10
 });
+const fs = require('fs');
+const initSql = fs.readFileSync('./CAMPUS CONNECT SQL.sql', 'utf8').replace(/^(CREATE DATABASE|USE)\b.*?;/gim, '');
+pool.query(initSql).then(() => console.log('Tables created!')).catch(err => console.log('SQL init:', err.message));
 
 // Same hashing the app and the SQL seed use. For production, switch to bcrypt.
 const sha = s => crypto.createHash('sha256').update('cc:' + s).digest('hex');
