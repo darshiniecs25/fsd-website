@@ -75,8 +75,8 @@ app.post('/api/signup', wrap(async (req, res) => {
   toName: name,
   subject: 'Welcome to Campus Connect!',
   text: `Hello ${name},\n\nYour Campus Connect account has been created successfully.\n\nCampus Connect`
-}).catch(e => console.error('Signup
-  res.json({ token: sign({ role: 'student', id: r.insertId }), name });
+  }).catch(e => console.error('Signup mail error:', e.message));
+res.json({ token: sign({ role: 'student', id: r.insertId }), name });
 }));
 
 app.post('/api/login', wrap(async (req, res) => {
