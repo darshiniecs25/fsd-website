@@ -16,7 +16,7 @@ const pool = mysql.createPool({
         rejectUnauthorized: false
     },
     waitForConnections: true,
-    connectionLimit: 10
+    connectionLimit: 10,
     multipleStatements:true
 });
 
