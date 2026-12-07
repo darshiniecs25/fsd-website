@@ -8,8 +8,12 @@ app.use(express.json({ limit: '8mb' })); // QR codes and payment screenshots arr
 app.use(express.static(path.join(__dirname, 'public'))); // index.html lives in ./public
 
 const pool = mysql.createPool({
-  host: process.env.DB_HOST, user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD, database: process.env.DB_NAME,
+  host: process.env.DB_HOST,
+  port: process.env.DB_PORT || 3306,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
+  ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
   waitForConnections: true, connectionLimit: 10, dateStrings: true
 });
 
@@ -397,4 +401,7 @@ app.get('/api/certificates/:id/file', auth(), wrap(async (req, res) => {
   res.send(rows[0].file_data);
 }));
 
-app.listen(process.env.PORT || 3000, () => console.log('Campus Connect running on http://localhost:' + (process.env.PORT || 3000)));
+if (require.main === module) {
+  app.listen(process.env.PORT || 3000, () => console.log('Running on port ' + (process.env.PORT || 3000)));
+}
+module.exports = app;
