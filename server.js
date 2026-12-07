@@ -50,7 +50,7 @@ async function sendBrevoMail({ toEmail, toName, subject, text, attachment }) {
     textContent: text
   };
   if (attachment) body.attachment = attachment;
-  const resp = await fetch('https://brevo.com', {
+  const resp = await fetch('https://' + 'api.' + 'brevo.com' + '/v3/smtp/email', {
     method: 'POST',
     headers: {
       'accept': 'application/json',
@@ -237,12 +237,12 @@ app.post('/api/registrations', auth('student'), wrap(async (req, res) => {
     if (e.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'You are already registered for this event.' });
     throw e;
   }
-    sendBrevoMail({
-  toEmail: b.email,
-  toName: b.participant_name,
-  subject: `Registration Confirmed: ${ev[0].title} (${id})`,
-  text: `Hello ${b.participant_name},\n\nYou are registered for ${ev[0].title}!\nRegistration ID: ${id}\nPayment Status: ${pay}\n\nCampus Connect`
-}).catch(e => console.error('Registration mail error:', e.message));
+sendBrevoMail({
+    toEmail: b.email,
+    toName: b.participant_name,
+    subject: `Registration Confirmed: ${ev[0].title} (${id})`,
+    text: `Hello ${b.participant_name},\n\nYou are registered for ${ev[0].title}!\nRegistration ID: ${id}\nPayment Status: ${pay}\n\nCampus Connect`
+  }).catch(e => console.error('Registration mail error:', e.message));
   res.json({ id, payment_status: pay });
 }));
 
