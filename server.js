@@ -6,15 +6,17 @@ const nodemailer = require('nodemailer'), { PDFDocument, StandardFonts, rgb } = 
 const app = express();
 app.use(express.json({ limit: '8mb' })); // QR codes and payment screenshots arrive as data URLs
 app.use(express.static(path.join(__dirname, 'public'))); // index.html lives in ./public
-
 const pool = mysql.createPool({
-  host: process.env.DB_HOST,
-  port: process.env.DB_PORT || 3306,
-  user: process.env.DB_USER,
-  password: process.env.DB_PASSWORD,
-  database: process.env.DB_NAME,
-  ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
-  waitForConnections: true, connectionLimit: 10, dateStrings: true
+    host: process.env.DB_HOST,
+    port: Number(process.env.DB_PORT),
+    user: process.env.DB_USER,
+    password: process.env.DB_PASSWORD,
+    database: process.env.DB_NAME,
+    ssl: {
+        rejectUnauthorized: true
+    },
+    waitForConnections: true,
+    connectionLimit: 10
 });
 
 // Same hashing the app and the SQL seed use. For production, switch to bcrypt.
