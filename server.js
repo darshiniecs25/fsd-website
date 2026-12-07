@@ -17,7 +17,7 @@ const pool = mysql.createPool({
     },
     waitForConnections: true,
     connectionLimit: 10
-    multipleStatements:true,
+    multipleStatements:true
 });
 
 const fs = require('fs');
