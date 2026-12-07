@@ -352,14 +352,24 @@ app.post('/api/admin/events/:id/issue', auth('admin'), wrap(async (req, res) => 
       'INSERT INTO certificates (registration_id,file_name,mime_type,file_data,uploaded_by) VALUES (?,?,?,?,?)',
       [r.id, fileName, 'application/pdf', pdf, req.user.id]);
     try {
-      if (!mailer) throw new Error('MAIL_USER / MAIL_PASS are not set in .env');
+      if (!process.env.BREVO_API_KEY) throw new Error('BREVO_API_KEY is not set in Render Environment');
       if (!mail(r.email)) throw new Error('No valid email for ' + r.participant_name);
-      await mailer.sendMail({
-        from: `Campus Connect <${process.env.MAIL_USER}>`, to: r.email,
-        subject: `Your certificate for ${ev.title}`,
-        text: `Hello ${r.participant_name},\n\nThank you for participating in ${ev.title}. Your certificate is attached.\n\nCampus Connect`,
-        attachments: [{ filename: fileName, content: pdf, contentType: 'application/pdf' }]
+      const resp = await fetch('https://brevo.com', {
+        method: 'POST',
+        headers: {
+          'accept': 'application/json',
+          'api-key': process.env.BREVO_API_KEY,
+          'content-type': 'application/json'
+        },
+        body: JSON.stringify({
+          sender: { name: 'Campus Connect', email: 'ospiderman396@gmail.com' },
+          to: [{ email: r.email, name: r.participant_name }],
+          subject: `Your certificate for ${ev.title}`,
+          textContent: `Hello ${r.participant_name},\n\nThank you for participating in ${ev.title}. Your certificate is attached.\n\nCampus Connect`,
+          attachment: [{ content: pdf.toString('base64'), name: fileName }]
+        })
       });
+      if (!resp.ok) throw new Error(`Brevo ${resp.status}: ${await resp.text()}`);
       await pool.query('UPDATE certificates SET emailed_at=NOW() WHERE id=?', [ins.insertId]);
       sent++;
     } catch (e) { failed++; errorSample = errorSample || e.message; console.error('Mail error:', e.message); }
