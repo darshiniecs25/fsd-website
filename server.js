@@ -41,7 +41,26 @@ const mail = s => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s || '');
 const isImg = s => typeof s === 'string' && /^data:image\/(png|jpe?g|webp);base64,/.test(s);
 const img = b => (b ? b.toString() : null); // BLOB -> data URL string
 const newRegId = () => 'CC-2026-' + crypto.randomBytes(6).toString('hex').toUpperCase();
-
+async function sendBrevoMail({ toEmail, toName, subject, text, attachment }) {
+  if (!process.env.BREVO_API_KEY) throw new Error('BREVO_API_KEY not set');
+  const body = {
+    sender: { name: 'Campus Connect', email: 'ospiderman396@gmail.com' },
+    to: [{ email: toEmail, name: toName || toEmail }],
+    subject,
+    textContent: text
+  };
+  if (attachment) body.attachment = attachment;
+  const resp = await fetch('https://brevo.com', {
+    method: 'POST',
+    headers: {
+      'accept': 'application/json',
+      'api-key': process.env.BREVO_API_KEY,
+      'content-type': 'application/json'
+    },
+    body: JSON.stringify(body)
+  });
+  if (!resp.ok) throw new Error(`Brevo ${resp.status}: ${await resp.text()}`);
+}
 /* ---------- AUTH ---------- */
 app.post('/api/signup', wrap(async (req, res) => {
   const { name, email, password } = req.body;
@@ -51,6 +70,12 @@ app.post('/api/signup', wrap(async (req, res) => {
   const [dup] = await pool.query('SELECT id FROM students WHERE email=?', [email.toLowerCase()]);
   if (dup.length) return res.status(409).json({ error: 'This email already has an account.' });
   const [r] = await pool.query('INSERT INTO students (name,email,password_hash) VALUES (?,?,?)', [name, email.toLowerCase(), sha(password)]);
+  sendBrevoMail({
+  toEmail: email.toLowerCase(),
+  toName: name,
+  subject: 'Welcome to Campus Connect!',
+  text: `Hello ${name},\n\nYour Campus Connect account has been created successfully.\n\nCampus Connect`
+}).catch(e => console.error('Signup
   res.json({ token: sign({ role: 'student', id: r.insertId }), name });
 }));
 
@@ -193,7 +218,7 @@ app.delete('/api/admin/events/:id', auth('admin'), wrap(async (req, res) => {
 app.post('/api/registrations', auth('student'), wrap(async (req, res) => {
   const b = req.body;
   if (!b.participant_name || !b.usn || !b.dept || !mail(b.email)) return res.status(400).json({ error: 'Fill in name, USN, department and a valid email.' });
-  const [ev] = await pool.query('SELECT fee,capacity FROM events WHERE id=?', [b.event_id]);
+  const [ev] = await pool.query('SELECT title,fee,capacity FROM events WHERE id=?', [b.event_id]);
   if (!ev.length) return res.status(404).json({ error: 'Event not found.' });
   const paid = ev[0].fee > 0;
   if (paid && (!b.transaction_id || b.transaction_id.length < 6)) return res.status(400).json({ error: 'Enter the transaction ID.' });
@@ -212,6 +237,12 @@ app.post('/api/registrations', auth('student'), wrap(async (req, res) => {
     if (e.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'You are already registered for this event.' });
     throw e;
   }
+    sendBrevoMail({
+  toEmail: b.email,
+  toName: b.participant_name,
+  subject: `Registration Confirmed: ${ev[0].title} (${id})`,
+  text: `Hello ${b.participant_name},\n\nYou are registered for ${ev[0].title}!\nRegistration ID: ${id}\nPayment Status: ${pay}\n\nCampus Connect`
+}).catch(e => console.error('Registration mail error:', e.message));
   res.json({ id, payment_status: pay });
 }));
 
